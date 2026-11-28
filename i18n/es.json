@@ -1,0 +1,22 @@
+{
+  "title": "Sistema",
+  "subtitle": "Monitor de hardware",
+  "cpu": "CPU",
+  "gpu": "GPU · NVIDIA",
+  "memory": "Memoria",
+  "storage": "Almacenamiento",
+  "usage": "Uso",
+  "temperature": "Temperatura",
+  "frequency": "Frecuencia",
+  "power": "Consumo",
+  "vram": "VRAM",
+  "used": "En uso",
+  "swap": "Swap",
+  "ramTemp": "Temperatura de la RAM",
+  "nvmeTemp": "Temperatura del NVMe",
+  "gpuSleeping": "En reposo para ahorrar energía",
+  "gpuUnavailable": "No disponible",
+  "gpuAmd": "GPU · AMD",
+  "fans": "Ventiladores",
+  "fan": "Ventilador %1"
+}
