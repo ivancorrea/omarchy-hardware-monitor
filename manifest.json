@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "ivancorrea.hardware-monitor",
+  "name": "Hardware Monitor",
+  "version": "1.0.0",
+  "author": "Ivan Correa",
+  "license": "MIT",
+  "description": "CPU temperature in the bar; CPU, GPU, memory, storage and fan readings in a panel",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "Panel.qml" },
+  "barWidget": {
+    "displayName": "Hardware Monitor",
+    "description": "CPU temperature in the bar; CPU, GPU, memory, storage and fan readings in a panel",
+    "category": "System",
+    "allowMultiple": false
+  }
+}
