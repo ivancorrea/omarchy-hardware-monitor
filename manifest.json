@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ivancorrea.hardware-monitor",
   "name": "Hardware Monitor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Ivan Correa",
   "license": "MIT",
   "description": "CPU temperature in the bar; CPU, GPU, memory, storage and fan readings in a panel",

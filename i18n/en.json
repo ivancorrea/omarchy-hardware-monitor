@@ -18,5 +18,7 @@
   "gpuUnavailable": "Not available",
   "gpuAmd": "GPU · AMD",
   "fans": "Fans",
-  "fan": "Fan %1"
+  "fan": "Fan %1",
+  "free": "Free",
+  "usedOn": "Used on %1"
 }

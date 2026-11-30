@@ -11,7 +11,7 @@ A bar widget for [Omarchy](https://omarchy.org) that shows the CPU temperature i
   - **CPU:** usage with a bar, temperature, average frequency
   - **GPU:** usage, temperature, VRAM and power draw, for NVIDIA cards and AMD cards with dedicated VRAM
   - **Memory:** RAM in use with a bar, swap, and the hottest memory module's temperature on DDR5/DDR4 machines that expose it
-  - **Storage:** NVMe temperature
+  - **Storage:** used and free space on `/` (and `/home` when it is a separate filesystem), NVMe temperature
   - **Fans:** speed of every fan the kernel reports
 
 A section only appears when the machine has the sensor for it. Temperatures change color as they get warm.
@@ -22,7 +22,7 @@ On hybrid laptops the NVIDIA GPU sleeps when idle (runtime D3), and asking it fo
 
 ## Low overhead
 
-All readings come straight from `/proc` and sysfs files, which a small script (`discover.sh`) finds once when the widget loads. Updating the bar never starts a process. The only process the widget runs is `nvidia-smi`, and only while the panel is open and the NVIDIA GPU is awake.
+All readings come straight from `/proc` and sysfs files, which a small script (`discover.sh`) finds once when the widget loads. Updating the bar never starts a process. While the panel is open the widget runs `df` every 10 seconds for disk space, and `nvidia-smi` only when the NVIDIA GPU is awake.
 
 ## Supported hardware
 

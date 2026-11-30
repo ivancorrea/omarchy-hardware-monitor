@@ -7,8 +7,8 @@ import qs.Ui
 
 // CPU temperature in the bar; CPU, GPU, memory, storage and fans in a panel.
 // Readings come straight from /proc and sysfs files found once at load by
-// discover.sh, so polling never spawns a process. The only exception is
-// nvidia-smi, run while the panel is open and only when the NVIDIA GPU is
+// discover.sh, so updating the bar never spawns a process. While the panel is
+// open it runs df for disk space, and nvidia-smi only when the NVIDIA GPU is
 // already awake, so the monitor never keeps a laptop dGPU out of RTD3.
 Panel {
   id: root
@@ -43,6 +43,9 @@ Panel {
   property int nvmeTemp: -1
   property var ramTemps: ({})
   property var fanRpms: ({})
+  // Filesystems holding / and /home (one entry when they share a device).
+  property var disks: []
+  property int diskTick: 0
   // "unknown" until power/runtime_status is read; "" when the GPU has no runtime PM.
   property string gpuState: "unknown"
   property var gpu: ({})
@@ -133,6 +136,19 @@ Panel {
     cpuMhz = n > 0 ? sum / n : -1
   }
 
+  function parseDf(text) {
+    var out = [], seen = {}
+    var lines = String(text).split("\n")
+    for (var i = 1; i < lines.length; i++) {
+      var f = lines[i].trim().split(/\s+/)
+      if (f.length < 4 || !/^\d+$/.test(f[1]) || !/^\d+$/.test(f[2])) continue
+      if (seen[f[0]] || +f[1] <= 0) continue
+      seen[f[0]] = true
+      out.push({ target: f.slice(3).join(" "), size: +f[1], avail: +f[2] })
+    }
+    disks = out
+  }
+
   function parseNvidia(text) {
     var f = String(text).trim().split(/\s*,\s*/)
     if (f.length < 5 || !/^\d+$/.test(f[0])) return
@@ -149,6 +165,9 @@ Panel {
     memFile.reload()
     cpuinfoFile.reload()
     if (nvmeTempPath !== "") nvmeFile.reload()
+    // Disk space changes slowly: on open, then every 10 s.
+    if (diskTick % 5 === 0 && !dfProc.running) dfProc.running = true
+    diskTick++
     for (var i = 0; i < ramFiles.count; i++) ramFiles.objectAt(i).reload()
     for (var j = 0; j < fanFiles.count; j++) fanFiles.objectAt(j).reload()
     // The GPU is queried from gpuStateFile's onLoaded, once its power state is fresh.
@@ -169,6 +188,9 @@ Panel {
   function temp(v) { return v === undefined || v < 0 ? "—" : num(v) + "°C" }
   function percent(f) { return f === undefined || f < 0 ? "—" : num(Math.round(f * 100)) + "%" }
   function gib(kb) { return num(kb / 1048576, 1) + " GB" }
+  // Disk sizes in decimal units, as drives and file managers show them.
+  function bytes(b) { return b >= 1e12 ? num(b / 1e12, 2) + " TB" : num(b / 1e9, b >= 1e11 ? 0 : 1) + " GB" }
+  function diskFraction(d) { return d && d.size > 0 ? (d.size - d.avail) / d.size : -1 }
 
   function tempColor(v, warm, hot) {
     if (v === undefined || v < 0) return root.bar.foreground
@@ -177,13 +199,20 @@ Panel {
     return root.bar.foreground
   }
 
-  onOpenedChanged: if (opened) refreshPanel()
+  onOpenedChanged: if (opened) { diskTick = 0; refreshPanel() }
 
   Process {
     id: discoverProc
     running: true
     command: ["bash", Qt.resolvedUrl("discover.sh").toString().replace("file://", "")]
     stdout: StdioCollector { waitForEnd: true; onStreamFinished: root.parseDiscovery(text) }
+  }
+
+  Process {
+    id: dfProc
+    environment: ({ LC_ALL: "C" })
+    command: ["timeout", "3", "df", "-B1", "--output=source,size,avail,target", "/", "/home"]
+    stdout: StdioCollector { waitForEnd: true; onStreamFinished: root.parseDf(text) }
   }
 
   Process {
@@ -390,11 +419,30 @@ Panel {
         }
 
         // ---------- Storage ----------
-        PanelSeparator { visible: root.nvmeTemp >= 0; foreground: root.bar.foreground }
+        PanelSeparator { visible: root.nvmeTemp >= 0 || root.disks.length > 0; foreground: root.bar.foreground }
         Section {
-          visible: root.nvmeTemp >= 0
+          visible: root.nvmeTemp >= 0 || root.disks.length > 0
           title: strings.t("storage")
-          Pair { label: strings.t("nvmeTemp"); value: root.temp(root.nvmeTemp); valueColor: root.tempColor(root.nvmeTemp, 65, 75) }
+          fraction: root.diskFraction(root.disks[0])
+          Pair {
+            visible: root.disks.length > 0
+            label: root.disks.length > 1 ? strings.t("usedOn").arg(root.disks[0].target) : strings.t("used")
+            value: root.disks.length > 0 ? root.bytes(root.disks[0].size - root.disks[0].avail) + " / " + root.bytes(root.disks[0].size) : "—"
+          }
+          Pair {
+            visible: root.disks.length > 0
+            label: strings.t("free")
+            value: root.disks.length > 0 ? root.bytes(root.disks[0].avail) + " · " + root.percent(1 - root.diskFraction(root.disks[0])) : "—"
+          }
+          Repeater {
+            model: root.disks.slice(1)
+            Pair {
+              required property var modelData
+              label: strings.t("usedOn").arg(modelData.target)
+              value: root.bytes(modelData.size - modelData.avail) + " / " + root.bytes(modelData.size) + " · " + root.percent(root.diskFraction(modelData))
+            }
+          }
+          Pair { visible: root.nvmeTemp >= 0; label: strings.t("nvmeTemp"); value: root.temp(root.nvmeTemp); valueColor: root.tempColor(root.nvmeTemp, 65, 75) }
         }
 
         // ---------- Fans ----------

@@ -18,5 +18,7 @@
   "gpuUnavailable": "Indisponível",
   "gpuAmd": "GPU · AMD",
   "fans": "Ventoinhas",
-  "fan": "Ventoinha %1"
+  "fan": "Ventoinha %1",
+  "free": "Livre",
+  "usedOn": "Em uso em %1"
 }
