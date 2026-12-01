@@ -2,7 +2,7 @@
 
 A bar widget for [Omarchy](https://omarchy.org) that shows the CPU temperature in the bar and opens a panel with CPU, GPU, memory, storage and fan readings.
 
-![Hardware Monitor panel](screenshots/panel-v1.1.png)
+![Hardware Monitor panel](screenshots/panel-en.png)
 
 ## What it shows
 
